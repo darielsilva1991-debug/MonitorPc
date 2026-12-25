@@ -1,0 +1,3 @@
+V0.6 com sistema de atualizacao automatica pronto.
+Botao Verificar atualizacao na area do QR Code.
+Falta so ligar o servidor (GitHub) no versao.json.
