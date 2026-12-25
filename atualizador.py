@@ -11,14 +11,21 @@ def versao_local():
 def verificar():
     cfg=versao_local(); url=cfg.get('url_atualizacao','').strip()
     if not url: return None,'Servidor de atualizacao ainda nao configurado'
-    try:
-        with urllib.request.urlopen(url,timeout=10) as r: novo=json.loads(r.read())
-    except Exception as e: return None,f'Nao consegui falar com o servidor: {e}'
+    urls=[url,url.replace('/principal/','/main/'),url.replace('/main/','/principal/')]
+    novo=None; erro=None
+    for u in dict.fromkeys(urls):
+        try:
+            with urllib.request.urlopen(u,timeout=10) as r: novo=json.loads(r.read()); break
+        except Exception as e: erro=e
+    if novo is None: return None,f'Nao consegui falar com o servidor: {erro}'
     if novo.get('versao','')>cfg.get('versao',''): return novo,f"Versao {novo['versao']} disponivel: {novo.get('notas','')}"
     return None,'Voce ja esta na versao mais nova ('+cfg.get('versao','?')+')'
 def baixar_e_instalar(novo):
     zip_url=novo['zip']; tmp=BASE/'_update'; tmp.mkdir(exist_ok=True)
-    destino=tmp/'update.zip'; urllib.request.urlretrieve(zip_url,destino)
+    destino=tmp/'update.zip'
+    for u in dict.fromkeys([zip_url,zip_url.replace('principal','main'),zip_url.replace('/main','/principal')]):
+        try: urllib.request.urlretrieve(u,destino); break
+        except: continue
     with zipfile.ZipFile(destino) as z: z.extractall(tmp/'novo')
     # acha a pasta com app_pc.py dentro do zip
     origem=next((p.parent for p in (tmp/'novo').rglob('app_pc.py')),tmp/'novo')

@@ -43,7 +43,7 @@ card(24,212,'DISCO C');card(280,212,'REDE');card(536,212,'PC')
 gf=tk.Frame(root,bg=CARD,width=496,height=118); gf.place(x=24,y=340)
 tk.Label(gf,text='CPU - ULTIMOS 60 SEGUNDOS',font=('Segoe UI',11,'bold'),bg=CARD,fg=SUB).place(x=16,y=10)
 graf=tk.Canvas(gf,width=464,height=72,bg=CARD,highlightthickness=0); graf.place(x=16,y=36)
-pf=tk.Frame(root,bg=CARD,width=240,height=118); pf.place(x=536,y=340)
+pf=tk.Frame(root,bg=CARD,width=240,height=118); pf.place(x=536,y=428)
 tk.Label(pf,text='MAIS USANDO CPU',font=('Segoe UI',11,'bold'),bg=CARD,fg=SUB).place(x=16,y=10)
 procs=tk.Label(pf,text='',font=('Consolas',9),bg=CARD,fg=TXT,justify='left'); procs.place(x=16,y=38)
 
