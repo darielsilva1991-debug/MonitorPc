@@ -27,3 +27,17 @@ def info():
   if st.isup and st.speed:
    linhas.append(f"REDE: {nome}  |  link habilitado a {st.speed} Mbps ({'1 Gbps' if st.speed>=1000 else str(st.speed)+' Mbps'})")
  return '\n'.join(linhas) or 'Nao consegui ler o hardware'
+
+def bios_info():
+ linhas=[]
+ bios=lista(ps("Get-CimInstance Win32_BIOS | Select Manufacturer,SMBIOSBIOSVersion,ReleaseDate | ConvertTo-Json"))
+ for b in bios:
+  data=str(b.get('ReleaseDate',''))[:10]
+  linhas.append(f"BIOS: {b.get('Manufacturer','?')}")
+  linhas.append(f"Versao: {b.get('SMBIOSBIOSVersion','?')}")
+  linhas.append(f"Data: {data}")
+ placa=lista(ps("Get-CimInstance Win32_BaseBoard | Select Manufacturer,Product | ConvertTo-Json"))
+ for p in placa: linhas.append(f"Placa-mae: {p.get('Manufacturer','?')} {p.get('Product','?')}")
+ pc=lista(ps("Get-CimInstance Win32_ComputerSystem | Select Manufacturer,Model | ConvertTo-Json"))
+ for c in pc: linhas.append(f"Computador: {c.get('Manufacturer','?')} {c.get('Model','?')}")
+ return '\n'.join(linhas) or 'Nao consegui ler a BIOS'

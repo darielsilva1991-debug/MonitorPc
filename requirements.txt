@@ -1,0 +1,4 @@
+psutil
+qrcode[pil]
+Pillow
+pystray

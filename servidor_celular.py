@@ -4,7 +4,11 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlparse,parse_qs
 try: import psutil
 except: psutil=None
-TOKEN=secrets.token_urlsafe(12); PORT=8765; last=None; lt=time.time(); hist=[]
+TOKEN=secrets.token_urlsafe(12); PORT=8765;
+def acesso():
+ try: return json.load(open('config.json')).get('acesso',{})
+ except: return {}
+last=None; lt=time.time(); hist=[]
 def ip():
  s=socket.socket(socket.AF_INET,socket.SOCK_DGRAM)
  try: s.connect(('8.8.8.8',80)); return s.getsockname()[0]
@@ -27,9 +31,9 @@ HTML=r"""<!doctype html><meta name=viewport content='width=device-width,initial-
 <div class=card>Disco C<div class=big id=disco>—</div><div id=rede></div></div>
 <button disabled>▶ Stream pro celular (Sunshine/Moonlight)</button><button disabled>🔴 Live OBS</button>
 <p style=color:#aaa;font-size:13px>Dica: no Chrome toque em ⋮ → Adicionar à tela inicial. Vira um app.</p>
-<script>const t=new URLSearchParams(location.search).get('t');let fails=0;
+<script>const t=new URLSearchParams(location.search).get('t');const pin=new URLSearchParams(location.search).get('pin')||'';let fails=0;
 function draw(h){let c=g.getContext('2d');c.clearRect(0,0,600,120);c.strokeStyle='#ed1c24';c.lineWidth=4;c.beginPath();h.forEach((v,i)=>{let x=i/(39)*600,y=115-v;i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke()}
-function connect(){let es=new EventSource('/events?t='+t);
+function connect(){let es=new EventSource('/events?t='+t+'&pin='+pin);
 es.onmessage=e=>{fails=0;let d=JSON.parse(e.data);st.textContent='● Conectado ao PC';ping.textContent='Ping da rede: '+Math.max(1,Date.now()-d.ts)+' ms';
 cpu.textContent=d.cpu.toFixed(0)+'%';draw(d.hist);ram.textContent=d.ram.toFixed(0)+'% • '+d.ram_u+'/'+d.ram_t+' GB';br.style.width=d.ram+'%';
 disco.textContent=d.disco.toFixed(0)+'% • '+d.livre+' GB livres';rede.textContent='↓ '+d.down+' KB/s  ↑ '+d.up+' KB/s'};
@@ -40,6 +44,13 @@ class H(BaseHTTPRequestHandler):
  def do_GET(self):
   u=urlparse(self.path);q=parse_qs(u.query)
   if q.get('t',[''])[0]!=TOKEN: self.send_response(401);self.end_headers();self.wfile.write(b'Escaneie o QR Code no PC');return
+  ac=acesso()
+  if not ac.get('celular',1): self.send_response(403);self.end_headers();self.wfile.write('Acesso pelo celular desligado nas Configuracoes do MonitorPC'.encode());return
+  pin=str(ac.get('pin','') or '')
+  if pin and q.get('pin',[''])[0]!=pin:
+   self.send_response(401);self.send_header('Content-Type','text/html;charset=utf-8');self.end_headers()
+   self.wfile.write(b"<meta name=viewport content='width=device-width,initial-scale=1'><body style='font-family:Arial;background:#0b0f14;color:#fff;text-align:center;padding:40px'><h2>MonitorPC</h2><p>Digite o PIN de acesso</p><input id=p type=password inputmode=numeric style='font-size:24px;padding:12px;width:160px;text-align:center;border-radius:12px;border:0'><br><br><button onclick=entrar() style='padding:14px 30px;font-size:18px;border:0;border-radius:12px;background:#ed1c24;color:#fff'>Entrar</button><script>function entrar(){let u=new URL(location);u.searchParams.set('pin',p.value);location=u}</script>");return
+  if u.path=='/acao' and not ac.get('energia',1): self.send_response(403);self.end_headers();self.wfile.write('Comandos de energia desligados nas Configuracoes'.encode());return
   if u.path=='/events':
    self.send_response(200);self.send_header('Content-Type','text/event-stream');self.send_header('Cache-Control','no-cache');self.end_headers()
    try:

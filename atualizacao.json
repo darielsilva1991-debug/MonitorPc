@@ -1,5 +1,5 @@
 {
-  "versao": "1.2",
+  "versao": "1.6",
   "zip": "https://github.com/darielsilva1991-debug/MonitorPc/archive/refs/heads/main.zip",
-  "notas": "Corrige endereco do servidor"
+  "notas": "Logo, configuracoes, BIOS, hibernacao e controle de acesso"
 }

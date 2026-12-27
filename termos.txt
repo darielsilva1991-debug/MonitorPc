@@ -1,0 +1,7 @@
+MonitorPC - Termos de Uso
+
+Este programa monitora o seu proprio computador e mostra as informacoes no seu celular pela sua rede local.
+
+Ao instalar, voce concorda em usar o MonitorPC apenas nos seus equipamentos. O programa e gratuito, feito para uso pessoal, e e fornecido como esta, sem garantia.
+
+Nenhum dado do seu PC e enviado para a internet pelo MonitorPC. As atualizacoes sao baixadas do seu repositorio no GitHub.

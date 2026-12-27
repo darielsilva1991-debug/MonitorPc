@@ -6,8 +6,15 @@ import servidor_celular as srv
 from http.server import ThreadingHTTPServer
 threading.Thread(target=lambda: ThreadingHTTPServer(('0.0.0.0',srv.PORT),srv.H).serve_forever(),daemon=True).start()
 LINK=f'http://{srv.ip()}:{srv.PORT}/?t={srv.TOKEN}'
-BG='#0b0f14'; CARD='#151d27'; RED='#ed1c24'; TXT='#fff'; SUB='#9fb0c0'
-root=tk.Tk(); root.title('MonitorPC Link'); root.geometry('1120x650'); root.configure(bg=BG)
+import json,os
+CFG={'tema':'Escuro','sensores':{'CPU':1,'RAM':1,'GPU':1,'DISCO':1,'REDE':1,'PROCESSOS':1},'acesso':{'pin':'','celular':1,'energia':1}}
+try: CFG.update(json.load(open('config.json')))
+except: pass
+TEMAS={'Escuro':('#0b0f14','#151d27','#ed1c24','#fff','#9fb0c0'),'Vermelho AMD':('#140b0d','#241418','#ed1c24','#fff','#c0a0a6'),'Azul':('#081120','#12233d','#00a2ff','#fff','#9fc0e0'),'Claro':('#eef2f6','#ffffff','#ed1c24','#14202e','#5a6b7a')}
+BG,CARD,RED,TXT,SUB=TEMAS.get(CFG.get('tema'),TEMAS['Escuro'])
+root=tk.Tk(); root.title('MonitorPC Link')
+try: root.iconbitmap('icone.ico')
+except: pass; root.geometry('1120x650'); root.configure(bg=BG)
 tk.Label(root,text='MonitorPC ',font=('Segoe UI',26,'bold'),bg=BG,fg=TXT).place(x=24,y=14)
 tk.Label(root,text='Link',font=('Segoe UI',26,'bold'),bg=BG,fg=RED).place(x=218,y=14)
 tk.Label(root,text='RX 560D • monitorando seu PC',font=('Segoe UI',10),bg=BG,fg=SUB).place(x=26,y=58)
@@ -28,22 +35,23 @@ tk.Label(qrbox,text=LINK,font=('Consolas',8),bg=CARD,fg=SUB,wraplength=260,justi
 tk.Label(qrbox,text='● Celular e PC no mesmo Wi-Fi\n● Nao compartilhe esse link',font=('Segoe UI',9),bg=CARD,fg=SUB,justify='left').place(x=20,y=345)
 tk.Button(qrbox,text='Abrir painel neste PC',command=lambda:webbrowser.open(LINK),bg=RED,fg=TXT,bd=0,padx=14,pady=10).place(x=20,y=395)
 tk.Button(qrbox,text='🔄 Verificar atualização',command=lambda:__import__('threading').Thread(target=lambda:__import__('tkinter.messagebox',fromlist=['showinfo']).showinfo('Atualização',__import__('atualizador').verificar()[1]),daemon=True).start(),bg='#263241',fg=TXT,bd=0,padx=14,pady=10).place(x=20,y=440)
+tk.Button(qrbox,text='🌙 Hibernar PC',command=lambda:(__import__('tkinter.messagebox',fromlist=['askyesno']).askyesno('Hibernar','Hibernar o PC agora? Ele desliga salvando tudo aberto.') and __import__('os').system('shutdown /h')),bg='#263241',fg=TXT,bd=0,padx=14,pady=10).place(x=20,y=490)
 tk.Button(qrbox,text='Minimizar pra bandeja ↓',command=lambda:esconder(),bg='#263241',fg=TXT,bd=0,padx=14,pady=10).place(x=170,y=440)
 
-cards={}
+cards={}; frames={}
 def card(x,y,titulo):
     f=tk.Frame(root,bg=CARD,width=240,height=118); f.place(x=x,y=y)
     tk.Label(f,text=titulo,font=('Segoe UI',11,'bold'),bg=CARD,fg=SUB).place(x=16,y=10)
     v=tk.Label(f,text='—',font=('Segoe UI',26,'bold'),bg=CARD,fg=TXT); v.place(x=16,y=36)
     d=tk.Label(f,text='',font=('Segoe UI',10),bg=CARD,fg=SUB,justify='left'); d.place(x=16,y=80)
     bar=tk.Canvas(f,width=208,height=12,bg='#263241',highlightthickness=0); bar.place(x=16,y=96)
-    cards[titulo]=(v,d,bar)
+    cards[titulo]=(v,d,bar); frames[titulo]=f
 card(24,84,'CPU');card(280,84,'RAM');card(536,84,'GPU RX 560D')
 card(24,212,'DISCO C');card(280,212,'REDE');card(536,212,'PC')
 gf=tk.Frame(root,bg=CARD,width=496,height=118); gf.place(x=24,y=340)
 tk.Label(gf,text='CPU - ULTIMOS 60 SEGUNDOS',font=('Segoe UI',11,'bold'),bg=CARD,fg=SUB).place(x=16,y=10)
 graf=tk.Canvas(gf,width=464,height=72,bg=CARD,highlightthickness=0); graf.place(x=16,y=36)
-pf=tk.Frame(root,bg=CARD,width=240,height=118); pf.place(x=536,y=428)
+pf=tk.Frame(root,bg=CARD,width=240,height=118); pf.place(x=536,y=340)
 tk.Label(pf,text='MAIS USANDO CPU',font=('Segoe UI',11,'bold'),bg=CARD,fg=SUB).place(x=16,y=10)
 procs=tk.Label(pf,text='',font=('Consolas',9),bg=CARD,fg=TXT,justify='left'); procs.place(x=16,y=38)
 
@@ -68,7 +76,7 @@ def atualizar():
         graf.create_line(*pts,fill=RED,width=3,smooth=True)
     top=sorted([p for p in psutil.process_iter(['name','cpu_percent']) if p.info['name']!='System Idle Process'],key=lambda p:p.info['cpu_percent'] or 0,reverse=True)[:5]
     procs.config(text='\n'.join(f"{(p.info['name'] or '?')[:20]:20} {p.info['cpu_percent'] or 0:.0f}%" for p in top))
-    root.after(1000,atualizar)
+    root.after(1500,atualizar)
 
 # ---- BANDEJA (cantinho perto do relogio) ----
 icone=None
@@ -107,4 +115,52 @@ def carregar_ficha():
 threading.Thread(target=carregar_ficha,daemon=True).start()
 atualizar()
 if MINIMIZADO: root.after(300,esconder)
+
+# ---- CONFIGURACOES ----
+def aplicar_sensores():
+    mapa={'CPU':'CPU','RAM':'RAM','GPU':'GPU RX 560D','DISCO':'DISCO C','REDE':'REDE'}
+    for nome,titulo in mapa.items():
+        if titulo in frames:
+            if CFG['sensores'].get(nome,1): frames[titulo].place_configure()
+            else: frames[titulo].place_forget()
+    if CFG['sensores'].get('PROCESSOS',1): pf.place_configure()
+    else: pf.place_forget()
+def abrir_config():
+    win=tk.Toplevel(root); win.title('Configurações - MonitorPC'); win.geometry('520x760'); win.configure(bg=BG); win.transient(root)
+    tk.Label(win,text='⚙️ Configurações',font=('Segoe UI',20,'bold'),bg=BG,fg=TXT).place(x=24,y=18)
+    tk.Label(win,text='TEMA',font=('Segoe UI',12,'bold'),bg=BG,fg=RED).place(x=24,y=70)
+    tema=tk.StringVar(value=CFG.get('tema','Escuro'))
+    for i,nome in enumerate(TEMAS):
+        tk.Radiobutton(win,text=nome,variable=tema,value=nome,bg=BG,fg=TXT,selectcolor=CARD,activebackground=BG,activeforeground=TXT,font=('Segoe UI',11)).place(x=24+(i%2)*220,y=100+(i//2)*34)
+    tk.Label(win,text='SENSORES',font=('Segoe UI',12,'bold'),bg=BG,fg=RED).place(x=24,y=185)
+    vars_s={}
+    for i,nome in enumerate(['CPU','RAM','GPU','DISCO','REDE','PROCESSOS']):
+        v=tk.IntVar(value=CFG['sensores'].get(nome,1)); vars_s[nome]=v
+        tk.Checkbutton(win,text=nome,variable=v,bg=BG,fg=TXT,selectcolor=CARD,activebackground=BG,activeforeground=TXT,font=('Segoe UI',11)).place(x=24+(i%2)*220,y=215+(i//2)*34)
+    tk.Label(win,text='CONTROLE DE ACESSO',font=('Segoe UI',12,'bold'),bg=BG,fg=RED).place(x=24,y=330)
+    ac=CFG.setdefault('acesso',{'pin':'','celular':1,'energia':1})
+    v_cel=tk.IntVar(value=ac.get('celular',1)); v_ene=tk.IntVar(value=ac.get('energia',1))
+    tk.Checkbutton(win,text='Permitir acesso pelo celular',variable=v_cel,bg=BG,fg=TXT,selectcolor=CARD,activebackground=BG,activeforeground=TXT,font=('Segoe UI',11)).place(x=24,y=360)
+    tk.Checkbutton(win,text='Permitir hibernar/desligar pelo celular',variable=v_ene,bg=BG,fg=TXT,selectcolor=CARD,activebackground=BG,activeforeground=TXT,font=('Segoe UI',11)).place(x=24,y=390)
+    tk.Label(win,text='PIN de acesso (vazio = sem PIN):',bg=BG,fg=TXT,font=('Segoe UI',11)).place(x=24,y=425)
+    pin_entry=tk.Entry(win,show='•',font=('Segoe UI',14),width=12); pin_entry.insert(0,ac.get('pin','')); pin_entry.place(x=280,y=422)
+    tk.Label(win,text='INFORMAÇÕES DA BIOS',font=('Segoe UI',12,'bold'),bg=BG,fg=RED).place(x=24,y=465)
+    bios_txt=tk.Label(win,text='Lendo BIOS e placa-mãe...',font=('Consolas',10),bg=CARD,fg=TXT,justify='left',anchor='nw',width=58,height=8)
+    bios_txt.place(x=24,y=495)
+    def carregar_bios():
+        try:
+            import hardware; dados=hardware.bios_info()
+        except Exception as e: dados='Erro ao ler BIOS: '+str(e)
+        win.after(0,lambda:bios_txt.config(text=dados))
+    threading.Thread(target=carregar_bios,daemon=True).start()
+    def salvar():
+        CFG['tema']=tema.get(); CFG['sensores']={k:v.get() for k,v in vars_s.items()}; CFG['acesso']={'pin':pin_entry.get().strip(),'celular':v_cel.get(),'energia':v_ene.get()}
+        json.dump(CFG,open('config.json','w'),indent=2)
+        aplicar_sensores()
+        from tkinter import messagebox
+        messagebox.showinfo('Configurações','Salvo! Os sensores já foram aplicados.\nO tema novo entra quando reabrir o MonitorPC.',parent=win)
+        win.destroy()
+    tk.Button(win,text='💾 Salvar configurações',command=salvar,bg=RED,fg='#fff',bd=0,padx=18,pady=12,font=('Segoe UI',11,'bold')).place(x=24,y=680)
+tk.Button(root,text='⚙️ Configurações',command=abrir_config,bg=CARD,fg=TXT,bd=0,padx=14,pady=9,font=('Segoe UI',11,'bold')).place(x=900,y=16)
+aplicar_sensores()
 root.mainloop()
